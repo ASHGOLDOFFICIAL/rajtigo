@@ -22,7 +22,7 @@ trait PermissionRepository[F[_]]:
   def persist(elem: Permission): F[Either[PermissionConstraint, Permission]]
 
   /** Returns a permission by its identity, if registered. */
-  def get(permission: PermissionIdentity): F[Option[Permission]]
+  def get(permission: PermissionId): F[Option[Permission]]
 
   /** Checks if given user effectively has given permission, through any role
    *  they were granted.
@@ -35,6 +35,6 @@ trait PermissionRepository[F[_]]:
    */
   def hasPermission(
       user: UserId,
-      permission: PermissionIdentity,
+      permission: PermissionId,
       resource: Option[Resource],
   ): F[Option[Boolean]]

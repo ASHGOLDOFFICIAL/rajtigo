@@ -16,8 +16,7 @@ final case class ResourceType private (
     description: Description,
 ):
   /** Identity of this resource type. */
-  lazy val identity: ResourceTypeIdentity =
-    ResourceTypeIdentity(namespace, name)
+  lazy val id: ResourceTypeId = ResourceTypeId(namespace, name)
 
   /** Copies with validation. */
   def update(
