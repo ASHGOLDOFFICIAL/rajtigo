@@ -15,4 +15,4 @@ trait RoleRepository[F[_]]:
   def persist(elem: Role): F[Either[RoleConstraint, Role]]
 
   /** Returns a role by its identity, if registered. */
-  def get(role: RoleIdentity): F[Option[Role]]
+  def get(role: RoleId): F[Option[Role]]

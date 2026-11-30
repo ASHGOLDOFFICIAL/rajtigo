@@ -3,27 +3,10 @@ package domain
 package grant
 
 
-import resource.Resource
-import role.RoleIdentity
-
-
 /** Repository for [[Grant]]s of roles to users.
  *  @tparam F effect type.
  */
 trait GrantRepository[F[_]]:
-  /** Checks if given user was granted given role.
-   *  @param user user.
-   *  @param role identity of the required role.
-   *  @param resource resource the check is scoped to, `None` to check for a
-   *    global grant.
-   *  @return `Some(true/false)` if the role is registered, `None` if it isn't.
-   */
-  def hasRole(
-      user: UserId,
-      role: RoleIdentity,
-      resource: Option[Resource],
-  ): F[Option[Boolean]]
-
   /** Persists a grant.
    *  @param elem grant to persist, valid against the role's applicable resource
    *    types.
@@ -32,16 +15,16 @@ trait GrantRepository[F[_]]:
    */
   def persist(elem: Grant): F[Either[GrantConstraint, Grant]]
 
+  /** Returns a grant, if the user holds it.
+   *  @param id identity of the grant to look up.
+   *  @return the grant, if `id`'s user holds `id`'s role scoped to `id`'s
+   *    resource, else `None`.
+   */
+  def get(id: GrantId): F[Option[Grant]]
+
   /** Revokes a role from a user.
-   *  @param user user whose role will be revoked.
-   *  @param role role to be revoked.
-   *  @param resource resource the revoked grant was scoped to, `None` for a
-   *    global grant.
+   *  @param id identity of the grant to revoke.
    *  @return `false` if the role isn't registered, `true` otherwise.
    *  @note This method is idempotent.
    */
-  def revoke(
-      user: UserId,
-      role: RoleIdentity,
-      resource: Option[Resource],
-  ): F[Boolean]
+  def revoke(id: GrantId): F[Boolean]

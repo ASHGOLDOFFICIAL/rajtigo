@@ -9,6 +9,6 @@ package resource
  *  @param resourceId id of the referenced resource.
  */
 final case class Resource(
-    resourceType: ResourceTypeIdentity,
+    resourceType: ResourceTypeId,
     resourceId: ResourceId,
 )

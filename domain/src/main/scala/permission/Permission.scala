@@ -2,7 +2,7 @@ package org.aulune.rajtigo
 package domain
 package permission
 
-import resource.ResourceTypeIdentity
+import resource.ResourceTypeId
 
 
 /** Permission that can be granted to users.
@@ -16,17 +16,17 @@ final case class Permission private (
     namespace: Namespace,
     name: PermissionName,
     description: Description,
-    resourceTypes: Set[ResourceTypeIdentity],
+    resourceTypes: Set[ResourceTypeId],
 ):
   /** Identity of this permission. */
-  lazy val identity: PermissionIdentity = PermissionIdentity(namespace, name)
+  lazy val id: PermissionId = PermissionId(namespace, name)
 
   /** Copies with validation. */
   def update(
       namespace: Namespace = namespace,
       name: PermissionName = name,
       description: Description = description,
-      resourceTypes: Set[ResourceTypeIdentity] = resourceTypes,
+      resourceTypes: Set[ResourceTypeId] = resourceTypes,
   ): Option[Permission] = Permission(
     namespace = namespace,
     name = name,
@@ -47,7 +47,7 @@ object Permission:
       namespace: Namespace,
       name: PermissionName,
       description: Description,
-      resourceTypes: Set[ResourceTypeIdentity],
+      resourceTypes: Set[ResourceTypeId],
   ): Option[Permission] = Some(
     new Permission(
       namespace = namespace,
@@ -69,7 +69,7 @@ object Permission:
       namespace: Namespace,
       name: PermissionName,
       description: Description,
-      resourceTypes: Set[ResourceTypeIdentity],
+      resourceTypes: Set[ResourceTypeId],
   ): Permission = apply(
     namespace = namespace,
     name = name,
