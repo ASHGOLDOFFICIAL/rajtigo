@@ -100,3 +100,14 @@ val tapirCoreDeps = Seq(
   "com.softwaremill.sttp.tapir" %% "tapir-core",
   "com.softwaremill.sttp.tapir" %% "tapir-json-circe",
 ).map(_ % tapirVersion)
+
+
+lazy val api = (project in file("api"))
+  .dependsOn(application)
+  .settings(
+    name := "api",
+    idePackagePrefix := Some("org.aulune.rajtigo.api"),
+    libraryDependencies ++= circeDeps ++ tapirCoreDeps ++ Seq(
+      "org.typelevel" %% "cats-core" % catsVersion withSources () withJavadoc (),
+    ),
+  )
