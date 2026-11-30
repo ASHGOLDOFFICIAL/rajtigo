@@ -30,10 +30,8 @@ def mergeStrategy: String => MergeStrategy = {
 }
 
 
-// application/adapters/api/commons modules land in later commits alongside
-// the code they build.
 lazy val app = (project in file("."))
-  .aggregate(domain)
+  .aggregate(domain, errors, application)
   .settings(
     name := "app",
     idePackagePrefix := Some("org.aulune.rajtigo"),
@@ -56,13 +54,49 @@ lazy val domain = (project in file("domain"))
   )
 
 
+lazy val errors = (project in file("commons/errors"))
+  .settings(
+    name := "errors",
+    idePackagePrefix := Some("org.aulune.commons.errors"),
+    libraryDependencies ++= circeDeps ++ tapirCoreDeps ++ Seq(
+      "org.scalatest" %% "scalatest" % scalatestVersion,
+      "org.typelevel" %% "cats-core" % catsVersion withSources () withJavadoc (),
+    ),
+  )
+
+
+lazy val application = (project in file("application"))
+  .dependsOn(errors)
+  .settings(
+    name := "application",
+    idePackagePrefix := Some("org.aulune.rajtigo.application"),
+  )
+
+
 val catsEffectVersion = "3.6.3"
 val catsVersion = "2.13.0"
 val http4sVersion = "0.23.30"
 val logbackVersion = "1.5.18"
-val scalatestVersion = "3.2.19"
 
 val http4sDeps = Seq(
   "org.http4s" %% "http4s-ember-server",
   "org.http4s" %% "http4s-dsl",
 ).map(_ % http4sVersion)
+
+val circeGenericExtras = "0.14.5-RC1"
+val circeVersion = "0.14.14"
+val scalatestVersion = "3.2.19"
+val tapirVersion = "1.11.40"
+
+val circeDeps = Seq(
+  "io.circe" %% "circe-core",
+  "io.circe" %% "circe-generic",
+  "io.circe" %% "circe-parser",
+).map(_ % circeVersion) ++ Seq(
+  "io.circe" %% "circe-generic-extras" % circeGenericExtras,
+)
+
+val tapirCoreDeps = Seq(
+  "com.softwaremill.sttp.tapir" %% "tapir-core",
+  "com.softwaremill.sttp.tapir" %% "tapir-json-circe",
+).map(_ % tapirVersion)
