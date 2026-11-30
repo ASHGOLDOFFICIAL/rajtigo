@@ -50,13 +50,17 @@ lazy val domain = (project in file("domain"))
     idePackagePrefix := Some("org.aulune.rajtigo.domain"),
     libraryDependencies ++= Seq(
       "org.typelevel" %% "cats-core" % catsVersion withSources () withJavadoc (),
+      "org.typelevel" %% "cats-effect" % catsEffectVersion % Test,
+      "org.scalatest" %% "scalatest" % scalatestVersion % Test,
     ),
   )
 
 
+val catsEffectVersion = "3.6.3"
 val catsVersion = "2.13.0"
 val http4sVersion = "0.23.30"
 val logbackVersion = "1.5.18"
+val scalatestVersion = "3.2.19"
 
 val http4sDeps = Seq(
   "org.http4s" %% "http4s-ember-server",
