@@ -9,7 +9,10 @@ import cats.effect.unsafe.implicits.global
 
 /** Tests for [[InMemoryRoleRepository]]. */
 final class InMemoryRoleRepositoryTest extends RoleRepositorySuite[IO]:
-  override def repository: IO[RoleRepository[IO]] =
-    InMemoryRoleRepository.build[IO]
+  override def fixture: IO[Fixture] =
+    InMemoryRoleRepository.build[IO].map { roleRepository =>
+      new Fixture:
+        override def repository: RoleRepository[IO] = roleRepository
+    }
 
   override def run[A](fa: IO[A]): A = fa.unsafeRunSync()

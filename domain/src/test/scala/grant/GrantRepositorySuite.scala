@@ -45,6 +45,10 @@ trait GrantRepositorySuite[F[_]: Monad]
   /** Runs an effectful test action to produce its result. */
   def run[A](fa: F[A]): A
 
+  /** Runs a test action with a fresh fixture. */
+  def withRepositoryFixture[A](action: Fixture => F[A]): A =
+    run(fixture.flatMap(action))
+
   private val grantedAt = Instant.parse("2024-01-01T00:00:00Z")
 
   behavior of "get"
@@ -56,7 +60,7 @@ trait GrantRepositorySuite[F[_]: Monad]
     val user = UserId("alice")
 
     When("getting a grant of a role that was never registered")
-    val result = run(fixture.flatMap(_.grants.get(GrantId(user, roleId))))
+    val result = withRepositoryFixture(_.grants.get(GrantId(user, roleId)))
 
     Then("None is returned")
     result shouldBe None
@@ -75,12 +79,12 @@ trait GrantRepositorySuite[F[_]: Monad]
     val user = UserId("alice")
 
     When("getting the grant")
-    val result = run(fixture.flatMap { f =>
+    val result = withRepositoryFixture { f =>
       for
         _ <- f.roles.persist(role)
         result <- f.grants.get(GrantId(user, role.id))
       yield result
-    })
+    }
 
     Then("None is returned")
     result shouldBe None
@@ -100,13 +104,13 @@ trait GrantRepositorySuite[F[_]: Monad]
     val grant = Grant.unsafe(user, role, None, grantedAt)
 
     When("granting the role globally and getting it")
-    val result = run(fixture.flatMap { f =>
+    val result = withRepositoryFixture { f =>
       for
         _ <- f.roles.persist(role)
         _ <- f.grants.persist(grant)
         result <- f.grants.get(GrantId(user, role.id))
       yield result
-    })
+    }
 
     Then("the grant, with its granted-at time, is returned")
     result shouldBe Some(grant)
@@ -128,7 +132,7 @@ trait GrantRepositorySuite[F[_]: Monad]
     val grant = Grant.unsafe(user, role, None, grantedAt)
 
     When("persisting a grant of that role")
-    val result = run(fixture.flatMap(_.grants.persist(grant)))
+    val result = withRepositoryFixture(_.grants.persist(grant))
 
     Then("the role-exists constraint is violated")
     result shouldBe GrantConstraint.RoleExists.asLeft
@@ -152,12 +156,12 @@ trait GrantRepositorySuite[F[_]: Monad]
     val grant = Grant.unsafe(user, role, Some(resource), grantedAt)
 
     When("persisting a grant scoped to the unregistered resource type")
-    val result = run(fixture.flatMap { f =>
+    val result = withRepositoryFixture { f =>
       for
         _ <- f.roles.persist(role)
         result <- f.grants.persist(grant)
       yield result
-    })
+    }
 
     Then("the resource-type-exists constraint is violated")
     result shouldBe GrantConstraint.ResourceTypeExists.asLeft
@@ -184,14 +188,14 @@ trait GrantRepositorySuite[F[_]: Monad]
     val grant = Grant.unsafe(user, role, Some(resource), grantedAt)
 
     When("persisting and then fetching the grant")
-    val result = run(fixture.flatMap { f =>
+    val result = withRepositoryFixture { f =>
       for
-        _ <- f.roles.persist(role)
         _ <- f.resourceTypes.persist(resourceType)
+        _ <- f.roles.persist(role)
         persisted <- f.grants.persist(grant)
         fetched <- f.grants.get(GrantId(user, role.id, Some(resource)))
       yield (persisted, fetched)
-    })
+    }
 
     Then("it succeeds and the grant is visible")
     result shouldBe (grant.asRight, Some(grant))
@@ -206,7 +210,7 @@ trait GrantRepositorySuite[F[_]: Monad]
     val user = UserId("alice")
 
     When("revoking that role")
-    val result = run(fixture.flatMap(_.grants.revoke(GrantId(user, roleId))))
+    val result = withRepositoryFixture(_.grants.revoke(GrantId(user, roleId)))
 
     Then("false is returned")
     result shouldBe false
@@ -226,14 +230,14 @@ trait GrantRepositorySuite[F[_]: Monad]
     val grant = Grant.unsafe(user, role, None, grantedAt)
 
     When("revoking the role and getting it")
-    val result = run(fixture.flatMap { f =>
+    val result = withRepositoryFixture { f =>
       for
         _ <- f.roles.persist(role)
         _ <- f.grants.persist(grant)
         revoked <- f.grants.revoke(GrantId(user, role.id))
         fetched <- f.grants.get(GrantId(user, role.id))
       yield (revoked, fetched)
-    })
+    }
 
     Then("the revocation succeeds and the grant is no longer held")
     result shouldBe (true, None)

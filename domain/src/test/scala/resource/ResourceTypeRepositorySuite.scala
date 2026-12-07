@@ -25,6 +25,11 @@ trait ResourceTypeRepositorySuite[F[_]: Monad]
   /** Runs an effectful test action to produce its result. */
   def run[A](fa: F[A]): A
 
+  /** Runs a test action with a repository fixture. */
+  def withRepository[A](
+      action: ResourceTypeRepository[F] => F[A],
+  ): A = run(repository.flatMap(action))
+
   private val namespace = Namespace.unsafe("rajtigo")
   private val resourceType = ResourceType.unsafe(
     namespace = namespace,
@@ -37,7 +42,7 @@ trait ResourceTypeRepositorySuite[F[_]: Monad]
   it should "return None for an unregistered resource type" in {
     Given("an empty repository")
     When("getting an unregistered resource type")
-    val result = run(repository.flatMap(_.get(namespace, resourceType.name)))
+    val result = withRepository(_.get(namespace, resourceType.name))
 
     Then("None is returned")
     result shouldBe None
@@ -48,12 +53,12 @@ trait ResourceTypeRepositorySuite[F[_]: Monad]
   it should "make a resource type gettable by its identity" in {
     Given("an empty repository")
     When("persisting a resource type")
-    val result = run(repository.flatMap { repo =>
+    val result = withRepository { repo =>
       for
         persisted <- repo.persist(resourceType)
         fetched <- repo.get(namespace, resourceType.name)
       yield (persisted, fetched)
-    })
+    }
 
     Then("it can be fetched back")
     result shouldBe (resourceType.asRight, Some(resourceType))
@@ -68,12 +73,12 @@ trait ResourceTypeRepositorySuite[F[_]: Monad]
     )
 
     When("persisting another resource type with the same identity")
-    val result = run(repository.flatMap { repo =>
+    val result = withRepository { repo =>
       for
         _ <- repo.persist(resourceType)
         second <- repo.persist(duplicate)
       yield second
-    })
+    }
 
     Then("the unique-identity constraint is violated")
     result shouldBe ResourceTypeConstraint.UniqueIdentity.asLeft
