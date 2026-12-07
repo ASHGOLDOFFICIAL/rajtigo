@@ -26,7 +26,8 @@ private[grant] object Examples:
   )
 
   val GrantResourceExample: GrantResource = GrantResource(
-    name = "grants/kuirlibro.recipe_editor~recipe~42~" + UserExample,
+    name = "grants/kuirlibro.recipe_editor~recipe~" +
+      ResourceReferenceExample.resourceId + "~" + UserExample,
     user = UserExample,
     role = "kuirlibro.recipe_editor",
     resource = Some(ResourceReferenceExample),

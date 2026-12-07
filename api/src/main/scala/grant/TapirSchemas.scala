@@ -13,7 +13,16 @@ import sttp.tapir.Schema
 
 
 private[grant] object TapirSchemas:
-  given Schema[ResourceReference] = Schema.derived
+  given Schema[ResourceReference] = Schema
+    .derived[ResourceReference]
+    .modify(_.resourceId)(
+      _.description(
+        "A string of 1–63 digits or a lowercase ASCII ID of 1–63 characters " +
+          "starting with a letter and ending with a letter or digit. " +
+          "Interior hyphens are allowed. IDs made only of lowercase ASCII " +
+          "letters and underscores are also accepted.",
+      ),
+    )
   given Schema[CreateGrantRequest] = Schema.derived
   given Schema[GrantResource] = Schema.derived
   given Schema[CheckPermissionRequest] = Schema.derived
