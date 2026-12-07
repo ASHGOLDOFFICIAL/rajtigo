@@ -7,6 +7,9 @@ build:
 run:
     sbt app/run
 
+claim-namespace user-id namespace:
+    sbt "app/runMain org.aulune.rajtigo.Cli {{user-id}} {{namespace}}"
+
 test:
     sbt test
 
@@ -21,3 +24,6 @@ up:
 
 down:
     podman-compose down
+
+db-reset:
+    podman-compose down -v
