@@ -12,6 +12,11 @@ COPY build.sbt .
 RUN sbt update
 
 COPY domain ./domain
+COPY commons ./commons
+COPY migrations ./migrations
+COPY application ./application
+COPY adapters ./adapters
+COPY api ./api
 COPY src ./src
 RUN sbt app/assembly
 
