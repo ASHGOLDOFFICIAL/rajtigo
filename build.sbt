@@ -127,6 +127,7 @@ lazy val adapters = (project in file("adapters"))
       "com.comcast"          %% "ip4s-core"        % ip4sVersion,
       "com.github.jwt-scala" %% "jwt-circe"        % jwtVersion,
       "com.nimbusds"          % "nimbus-jose-jwt"  % nimbusJoseJwtVersion,
+      "org.bouncycastle"      % "bcpkix-jdk18on"  % bouncyCastleVersion,
       "org.postgresql"        % "postgresql"       % postgresqlVersion,
       "org.scalamock" %% "scalamock" % scalamockVersion % Test,
       "org.scalatest" %% "scalatest" % scalatestVersion % Test,
@@ -141,6 +142,7 @@ lazy val adapters = (project in file("adapters"))
   )
 
 
+val bouncyCastleVersion = "1.83"
 val catsEffectTestingVersion = "1.6.0"
 val catsEffectVersion = "3.6.3"
 val catsVersion = "2.13.0"

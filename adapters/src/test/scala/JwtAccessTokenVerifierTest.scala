@@ -34,8 +34,12 @@ final class JwtAccessTokenVerifierTest
       ],
   ): IO[org.scalatest.compatible.Assertion] =
     val (privateKey, publicKey) = generateKeyPair()
-    val verifier = new JwtAccessTokenVerifier[IO](issuer, publicKey)
-    testCase(verifier, privateKey)
+    val encoded = Base64.getEncoder.encodeToString(publicKey.getEncoded)
+    val pem =
+      PemKey(s"-----BEGIN PUBLIC KEY-----\n$encoded\n-----END PUBLIC KEY-----")
+    JwtAccessTokenVerifier.build[IO](issuer, pem).flatMap { verifier =>
+      testCase(verifier, privateKey)
+    }
 
   "JwtAccessTokenVerifier" - {
     "should " - {
