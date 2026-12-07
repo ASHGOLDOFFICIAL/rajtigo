@@ -16,18 +16,27 @@ import org.scalatest.matchers.should.Matchers
 
 
 /** Behavior every [[RoleRepository]] implementation must satisfy. Extend this,
- *  supplying [[repository]] and [[run]], to test a concrete implementation.
+ *  supplying [[fixture]] and [[run]], to test a concrete implementation.
  *  @tparam F effect type.
  */
 trait RoleRepositorySuite[F[_]: Monad]
     extends AnyFlatSpec
     with Matchers
     with GivenWhenThen:
-  /** Builds a fresh, empty repository instance for a test. */
-  def repository: F[RoleRepository[F]]
+  /** A role repository and setup for the entities it references. */
+  protected trait Fixture:
+    def repository: RoleRepository[F]
+    def prepare(role: Role): F[Unit] = summon[Monad[F]].pure(())
+
+  /** Builds a fresh, empty fixture for a test. */
+  def fixture: F[Fixture]
 
   /** Runs an effectful test action to produce its result. */
   def run[A](fa: F[A]): A
+
+  /** Runs a test action with a fresh fixture. */
+  def withRepositoryFixture[A](action: Fixture => F[A]): A =
+    run(fixture.flatMap(action))
 
   behavior of "get"
 
@@ -37,7 +46,8 @@ trait RoleRepositorySuite[F[_]: Monad]
     val name = RoleName.unsafe("admin")
 
     When("getting an unregistered role")
-    val result = run(repository.flatMap(_.get(RoleId(namespace, name))))
+    val result =
+      withRepositoryFixture(_.repository.get(RoleId(namespace, name)))
 
     Then("None is returned")
     result shouldBe None
@@ -61,12 +71,13 @@ trait RoleRepositorySuite[F[_]: Monad]
     )
 
     When("persisting it")
-    val result = run(repository.flatMap { repo =>
+    val result = withRepositoryFixture { fixture =>
       for
-        persisted <- repo.persist(role)
-        fetched <- repo.get(role.id)
+        _ <- fixture.prepare(role)
+        persisted <- fixture.repository.persist(role)
+        fetched <- fixture.repository.get(role.id)
       yield (persisted, fetched)
-    })
+    }
 
     Then("it can be fetched back")
     result shouldBe (role.asRight, Some(role))
@@ -92,12 +103,12 @@ trait RoleRepositorySuite[F[_]: Monad]
     )
 
     When("persisting another role with the same identity")
-    val result = run(repository.flatMap { repo =>
+    val result = withRepositoryFixture { fixture =>
       for
-        _ <- repo.persist(role)
-        second <- repo.persist(duplicate)
+        _ <- fixture.repository.persist(role)
+        second <- fixture.repository.persist(duplicate)
       yield second
-    })
+    }
 
     Then("the unique-identity constraint is violated")
     result shouldBe RoleConstraint.UniqueIdentity.asLeft

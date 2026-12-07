@@ -46,6 +46,10 @@ trait PermissionRepositorySuite[F[_]: Monad]
   /** Runs an effectful test action to produce its result. */
   def run[A](fa: F[A]): A
 
+  /** Runs a test action with a fresh fixture. */
+  def withRepositoryFixture[A](action: Fixture => F[A]): A =
+    run(fixture.flatMap(action))
+
   private val grantedAt = Instant.parse("2024-01-01T00:00:00Z")
 
   behavior of "get"
@@ -56,7 +60,7 @@ trait PermissionRepositorySuite[F[_]: Monad]
     val id = PermissionId(namespace, PermissionName.unsafe("manage_namespace"))
 
     When("getting an unregistered permission")
-    val result = run(fixture.flatMap(_.permissions.get(id)))
+    val result = withRepositoryFixture(_.permissions.get(id))
 
     Then("None is returned")
     result shouldBe None
@@ -75,12 +79,12 @@ trait PermissionRepositorySuite[F[_]: Monad]
     )
 
     When("persisting it")
-    val result = run(fixture.flatMap { f =>
+    val result = withRepositoryFixture { f =>
       for
         persisted <- f.permissions.persist(permission)
         fetched <- f.permissions.get(permission.id)
       yield (persisted, fetched)
-    })
+    }
 
     Then("it can be fetched back")
     result shouldBe (permission.asRight, Some(permission))
@@ -104,12 +108,12 @@ trait PermissionRepositorySuite[F[_]: Monad]
     )
 
     When("persisting another permission with the same identity")
-    val result = run(fixture.flatMap { f =>
+    val result = withRepositoryFixture { f =>
       for
         _ <- f.permissions.persist(permission)
         second <- f.permissions.persist(duplicate)
       yield second
-    })
+    }
 
     Then("the unique-identity constraint is violated")
     result shouldBe PermissionConstraint.UniqueIdentity.asLeft
@@ -125,7 +129,7 @@ trait PermissionRepositorySuite[F[_]: Monad]
 
     When("checking a permission that was never registered")
     val result =
-      run(fixture.flatMap(_.permissions.hasPermission(user, id, None)))
+      withRepositoryFixture(_.permissions.hasPermission(user, id, None))
 
     Then("None is returned")
     result shouldBe None
@@ -143,12 +147,12 @@ trait PermissionRepositorySuite[F[_]: Monad]
     val user = UserId("alice")
 
     When("checking whether the user has the permission")
-    val result = run(fixture.flatMap { f =>
+    val result = withRepositoryFixture { f =>
       for
         _ <- f.permissions.persist(permission)
         result <- f.permissions.hasPermission(user, permission.id, None)
       yield result
-    })
+    }
 
     Then("false is returned")
     result shouldBe Some(false)
@@ -173,7 +177,7 @@ trait PermissionRepositorySuite[F[_]: Monad]
     val user = UserId("alice")
 
     When("granting the role and checking the permission")
-    val result = run(fixture.flatMap { f =>
+    val result = withRepositoryFixture { f =>
       for
         _ <- f.permissions.persist(permission)
         _ <- f.roles.persist(role)
@@ -181,7 +185,7 @@ trait PermissionRepositorySuite[F[_]: Monad]
         _ <- f.grants.persist(grant)
         result <- f.permissions.hasPermission(user, permission.id, None)
       yield result
-    })
+    }
 
     Then("true is returned")
     result shouldBe Some(true)
@@ -206,7 +210,7 @@ trait PermissionRepositorySuite[F[_]: Monad]
     val user = UserId("alice")
 
     When("granting the unrelated role and checking the permission")
-    val result = run(fixture.flatMap { f =>
+    val result = withRepositoryFixture { f =>
       for
         _ <- f.permissions.persist(permission)
         _ <- f.roles.persist(role)
@@ -214,7 +218,7 @@ trait PermissionRepositorySuite[F[_]: Monad]
         _ <- f.grants.persist(grant)
         result <- f.permissions.hasPermission(user, permission.id, None)
       yield result
-    })
+    }
 
     Then("false is returned")
     result shouldBe Some(false)
@@ -247,7 +251,7 @@ trait PermissionRepositorySuite[F[_]: Monad]
     val otherResource = Resource(resourceType.id, ResourceId.unsafe("doc_two"))
 
     When("granting the role at one resource and checking against another")
-    val result = run(fixture.flatMap { f =>
+    val result = withRepositoryFixture { f =>
       for
         _ <- f.resourceTypes.persist(resourceType)
         _ <- f.permissions.persist(permission)
@@ -259,7 +263,7 @@ trait PermissionRepositorySuite[F[_]: Monad]
         atOtherResource <- f.permissions
           .hasPermission(user, permission.id, Some(otherResource))
       yield (atGrantedResource, atOtherResource)
-    })
+    }
 
     Then("the permission holds only at the granted resource")
     result shouldBe (Some(true), Some(false))
