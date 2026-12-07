@@ -133,26 +133,27 @@ final class GrantIdTest extends AnyFlatSpec with Matchers with GivenWhenThen:
     )
   }
 
-  it should "round-trip a resource-scoped grant ID" in {
-    Given("a resource-scoped grant ID")
-    val ref = resource(
-      namespace = "kuirlibro",
-      typeName = "recipe",
-      id = "recipe_one",
-    )
-    val original = scopedGrantId(
-      user = "alice",
-      namespace = "kuirlibro",
-      roleName = "recipe_editor",
-      resource = ref,
-    )
+  for id <- Seq("recipe_one", "recipe-42", "42") do
+    it should s"round-trip a grant scoped to resource $id" in {
+      Given("a resource-scoped grant ID")
+      val ref = resource(
+        namespace = "kuirlibro",
+        typeName = "recipe",
+        id = id,
+      )
+      val original = scopedGrantId(
+        user = "alice",
+        namespace = "kuirlibro",
+        roleName = "recipe_editor",
+        resource = ref,
+      )
 
-    When("encoding then decoding it")
-    val decoded = GrantId.decode(original.encoded)
+      When("encoding then decoding it")
+      val decoded = GrantId.decode(original.encoded)
 
-    Then("the original components are recovered")
-    decoded shouldBe Some(original)
-  }
+      Then("the original components are recovered")
+      decoded shouldBe Some(original)
+    }
 
   it should "round-trip a grant ID whose user contains the separator" in {
     Given("a global grant ID whose user id contains `~`")
