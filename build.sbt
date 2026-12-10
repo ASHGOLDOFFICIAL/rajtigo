@@ -51,6 +51,8 @@ lazy val app = (project in file("."))
       "org.typelevel" %% "cats-core" % catsVersion withSources () withJavadoc (),
       "org.typelevel" %% "cats-effect" % catsEffectVersion withSources () withJavadoc (),
       "org.typelevel" %% "log4cats-slf4j" % log4catsVersion,
+      "org.scalatest" %% "scalatest" % scalatestVersion % Test,
+      "org.typelevel" %% "cats-effect-testing-scalatest" % catsEffectTestingVersion % Test,
     ),
   )
 
@@ -184,12 +186,13 @@ val tapirCoreDeps = Seq(
   "com.softwaremill.sttp.tapir" %% "tapir-json-circe",
 ).map(_ % tapirVersion)
 
+val tapirOpenApiDocs = "com.softwaremill.sttp.tapir" %% "tapir-openapi-docs" % tapirVersion
+
 val tapirDeps = tapirCoreDeps ++ Seq(
   "com.softwaremill.sttp.tapir" %% "tapir-http4s-server",
-  "com.softwaremill.sttp.tapir" %% "tapir-openapi-docs",
   "com.softwaremill.sttp.tapir" %% "tapir-swagger-ui",
   "com.softwaremill.sttp.tapir" %% "tapir-swagger-ui-bundle",
-).map(_ % tapirVersion)
+).map(_ % tapirVersion) :+ tapirOpenApiDocs
 
 
 lazy val api = (project in file("api"))
@@ -198,6 +201,7 @@ lazy val api = (project in file("api"))
     name := "api",
     idePackagePrefix := Some("org.aulune.rajtigo.api"),
     libraryDependencies ++= circeDeps ++ tapirCoreDeps ++ Seq(
+      tapirOpenApiDocs,
       "org.typelevel" %% "cats-core" % catsVersion withSources () withJavadoc (),
     ),
   )

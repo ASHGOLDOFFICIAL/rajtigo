@@ -24,6 +24,7 @@ import cats.syntax.all.given
 import sttp.model.StatusCode
 import sttp.tapir.json.circe.jsonBody
 import sttp.tapir.server.ServerEndpoint
+import sttp.tapir.DecodeResult
 import sttp.tapir.auth
 import sttp.tapir.endpoint
 import sttp.tapir.path
@@ -103,15 +104,11 @@ final class GrantController[F[_]: Functor](
       yield result.leftMap(ErrorStatusCodeMapper.toApiResponse)
     }
 
-  /** Suffix marking the `:checkPermission` custom method. A dynamic path
-   *  segment can't be followed by a literal without also consuming it, so the
-   *  whole `{user}:checkPermission` segment is captured as one string and split
-   *  here instead.
-   */
-  private val CheckPermissionSuffix = ":checkPermission"
+  private val checkPermissionSuffix = ":checkPermission"
 
   private val checkPermissionEndpoint = endpoint.post
-    .in("users" / path[String]("userAndMethod"))
+    .in("users" / GrantController.userPath(checkPermissionSuffix))
+    .attribute(OpenApiDocumentation.CustomMethodSuffix, checkPermissionSuffix)
     .in(
       jsonBody[CheckPermissionRequest]
         .description("Permission (and optional resource) to check.")
@@ -132,8 +129,7 @@ final class GrantController[F[_]: Functor](
         "role they were granted.",
     )
     .tag(tag)
-    .serverLogic { case (userAndMethod, request, accessToken) =>
-      val user = userAndMethod.stripSuffix(CheckPermissionSuffix)
+    .serverLogic { case (user, request, accessToken) =>
       for result <- service.checkPermission(user, request, accessToken)
       yield result.leftMap(ErrorStatusCodeMapper.toApiResponse)
     }
@@ -145,3 +141,13 @@ final class GrantController[F[_]: Functor](
     deleteGrantEndpoint,
     checkPermissionEndpoint,
   )
+
+
+object GrantController:
+  private def userPath(suffix: String) = path[String]("user")
+    .description("The user ID.")
+    .mapDecode { segment =>
+      val user = segment.stripSuffix(suffix)
+      if user.nonEmpty && user != segment then DecodeResult.Value(user)
+      else DecodeResult.Mismatch(suffix, segment)
+    }(_ + suffix)

@@ -14,6 +14,7 @@ import adapters.NamespaceOwnership
 import api.permission.PermissionController
 import api.resource.ResourceTypeController
 import api.role.RoleController
+import api.OpenApiDocumentation
 import api.grant.GrantController
 import migrations.Migrations
 
@@ -33,7 +34,6 @@ import org.typelevel.log4cats.slf4j.Slf4jFactory
 import pureconfig.ConfigSource
 import sttp.apispec.openapi.Server
 import sttp.apispec.openapi.circe.yaml.RichOpenAPI
-import sttp.tapir.docs.openapi.OpenAPIDocsInterpreter
 import sttp.tapir.server.ServerEndpoint
 import sttp.tapir.server.http4s.Http4sServerInterpreter
 import sttp.tapir.swagger.SwaggerUI
@@ -103,10 +103,12 @@ object App extends IOApp.Simple:
         permissionRepo = permissionRepo,
         tokenVerifier = tokenVerifier,
       )
-      endpoints = new PermissionController[IO](permissionService).endpoints ++
-        new ResourceTypeController[IO](resourceTypeService).endpoints ++
-        new RoleController[IO](roleService).endpoints ++
-        new GrantController[IO](grantService).endpoints
+      permissions = new PermissionController[IO](permissionService)
+      resourceTypes = new ResourceTypeController[IO](resourceTypeService)
+      roles = new RoleController[IO](roleService)
+      grants = new GrantController[IO](grantService)
+      endpoints = permissions.endpoints ++ resourceTypes.endpoints ++
+        roles.endpoints ++ grants.endpoints
       _ <- makeServer[IO](endpoints).use(_ => IO.never)
     yield ()
 
@@ -133,18 +135,13 @@ object App extends IOApp.Simple:
       endpoints: List[ServerEndpoint[Any, F]],
       config: Config,
   ) = Http4sServerInterpreter[F]().toRoutes {
-    val openApiYaml = OpenAPIDocsInterpreter()
-      .toOpenAPI(
-        endpoints.map(_.endpoint),
-        title = config.app.name,
-        version = config.app.version,
-      )
+    val openApi = OpenApiDocumentation
+      .generate(endpoints.map(_.endpoint), config.app.name, config.app.version)
       .addServer(
         Server(
           s"http://localhost:${config.app.port}/${mountPoint.mkString("/")}",
         )
           .description("Local development server"),
       )
-      .toYaml
-    SwaggerUI[F](openApiYaml)
+    SwaggerUI[F](openApi.toYaml)
   }
