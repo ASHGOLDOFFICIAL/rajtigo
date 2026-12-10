@@ -10,9 +10,12 @@ import application.grant.ResourceReference
 import application.grant.GrantResource
 
 import sttp.tapir.Schema
+import sttp.tapir.generic.Configuration
 
 
 private[grant] object TapirSchemas:
+  private given Configuration = tapirConfig
+
   given Schema[ResourceReference] = Schema
     .derived[ResourceReference]
     .modify(_.resourceId)(
